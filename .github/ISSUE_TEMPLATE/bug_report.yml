@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a Weather Glass problem
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Home Assistant version / Weather Glass version
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Browser, device, theme
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Steps to reproduce and expected result
+      description: Remove private entity IDs, locations, URLs, credentials and personal information before posting.
+    validations:
+      required: true

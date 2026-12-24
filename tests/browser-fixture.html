@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><meta charset="UTF-8"><title>Weather Glass synthetic test</title>
+<style>html,body{margin:0;height:100%;font:16px system-ui;color:#eef6ff;background:#0b1522}home-assistant{display:block;height:100%;}</style>
+<home-assistant></home-assistant><pre id="results" style="position:fixed;bottom:0;left:0;z-index:99;max-width:90%;font:12px monospace;background:#151e2f"></pre>
+<script>
+const app=document.querySelector('home-assistant');
+const demo=new URLSearchParams(location.search).get('demo');
+const root=app.attachShadow({mode:'open'});
+root.innerHTML='<style>:host{display:block;height:100%}home-assistant-main{display:block;height:100%;position:relative;isolation:isolate;background:radial-gradient(ellipse at 38% 25%,#263b53,transparent 58%),radial-gradient(ellipse at 75% 90%,#2b434b,transparent 55%),#111521}</style><home-assistant-main></home-assistant-main>';
+const main=root.querySelector('home-assistant-main');
+const ms=main.attachShadow({mode:'open'});
+ms.innerHTML='<style>ha-drawer{position:absolute;inset:0 auto 0 0;width:220px;z-index:6}ha-panel-lovelace{display:block;margin-left:220px;height:100%}@media(max-width:870px){ha-drawer{display:none}ha-panel-lovelace{margin-left:0}}</style><ha-drawer><ha-sidebar></ha-sidebar></ha-drawer><ha-panel-lovelace></ha-panel-lovelace>';
+const drawer=ms.querySelector('ha-drawer');
+drawer.attachShadow({mode:'open'}).innerHTML='<style>.sidebar-shell{position:absolute;inset:0;background-image:linear-gradient(145deg,#172231,#202333);}</style><div class="sidebar-shell"><slot></slot></div>';
+const sidebar=drawer.querySelector('ha-sidebar');sidebar.style.cssText='display:block;position:relative;height:100%;isolation:isolate';
+sidebar.attachShadow({mode:'open'}).innerHTML='<style>nav{padding:24px;color:#ccd6e5;line-height:3}strong{font-size:20px}</style><nav><strong>Weather Glass</strong><br>Overview<br>Living room<br>Statistics<br>Settings</nav>';
+const panel=ms.querySelector('ha-panel-lovelace');
+panel.attachShadow({mode:'open'}).innerHTML='<style>hui-view{display:block;height:100%;box-sizing:border-box;padding:28px;position:relative;color:#eef6ff}h1{font-size:24px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}article{padding:22px;border-radius:20px;border:1px solid #ffffff25;background:#0f1b296b;backdrop-filter:blur(8px);min-height:110px}article b{display:block;font-size:18px;margin-bottom:14px}button{padding:12px;background:#1f4257;border:0;color:white;border-radius:10px}</style><hui-view><h1>Weather Glass • Example dashboard</h1><section><article><b>Living room</b>23 °C · Lights on</article><article><b>Today</b>Sample weather, no real home data</article><article><b>Quick actions</b><button>Example button</button></article><article><b>Energy</b>Illustrative data</article><article><b>Calendar</b>Demo only</article></section></hui-view>';
+const view=panel.shadowRoot.querySelector('hui-view');
+const config={entity:'weather.example',sun_entity:'sun.sun',quality:'high',intensity:'1.5',show_sun:true,show_garland:false,sidebar:true};
+app.hass={config:{time_zone:'UTC'},locale:{language:'en'},states:{'switch.renamed':{state:'on',attributes:{weather_glass_config:config}},'weather.example':{state:'cloudy',attributes:{temperature:10,temperature_unit:'°C',wind_speed:15,wind_speed_unit:'km/h'}},'sun.sun':{state:'above_horizon',attributes:{elevation:42,azimuth:250}}}};
+if(demo){app.hass.states['weather.example'].state=demo==='rain'?'pouring':demo==='frost'?'snowy':demo==='sun'?'partlycloudy':'cloudy';if(demo==='frost')app.hass.states['weather.example'].attributes.temperature=-16;if(demo==='garland')config.show_garland=true;}
+</script>
+<script src="../custom_components/weather_glass/www/weather-glass.js"></script>
+<script>
+const results=document.querySelector('#results'),wait=ms=>new Promise(r=>setTimeout(r,ms)),mainCanvas=()=>ms.querySelector('canvas[data-weather-glass]'),mirror=()=>sidebar.shadowRoot.querySelector('canvas[data-weather-glass-sidebar]');
+const check=(label,ok)=>{results.textContent+=(ok?'PASS ':'FAIL ')+label+'\n';if(!ok)document.body.dataset.failed='true';};
+const refresh=async()=>{window.dispatchEvent(new Event('location-changed'));await wait(400);};
+(async()=>{if(demo){if(demo==='garland'){const preview=document.createElement('weather-glass-preview');preview.setConfig({preview:true,entity:'weather.example'});preview.hass=app.hass;view.append(preview);const select=preview.shadowRoot.querySelector('select[aria-label="Holiday lights"]');select.value='on';select.dispatchEvent(new Event('change'));}results.hidden=true;return;}
+await wait(650);check('native canvas mounted',!!mainCanvas()&&mainCanvas().dataset.scope==='app');
+check('clouds real render',Number(mainCanvas()?.dataset.cloud)>0);
+check('sidebar responsive',innerWidth<=870?!mirror():!!mirror());
+check('no hidden grid card',view.querySelector('section').children.length===5);
+app.hass.states['weather.example'].state='pouring';await refresh();check('heavy rain via weather entity',Number(mainCanvas()?.dataset.droplets)>0);
+app.hass.states['switch.renamed'].state='off';await refresh();check('off removes canvas',!mainCanvas()&&!mirror());
+app.hass.states['switch.renamed'].state='on';await refresh();check('on restores canvas',!!mainCanvas());
+config.excluded_paths=location.pathname.split('/')[1];await refresh();check('excluded route removes canvas',!mainCanvas());
+config.excluded_paths='';config.sidebar=false;await refresh();check('sidebar toggle',!!mainCanvas()&&!mirror());
+const preview=document.createElement('weather-glass-preview');preview.setConfig({preview:true});preview.hass=app.hass;view.append(preview);await refresh();await wait(300);check('preview uses selected source',preview.config.entity==='weather.example');check('preview owns single layer',ms.querySelectorAll('canvas[data-weather-glass]').length===1&&!view.querySelector('[data-weather-glass-native]'));preview.remove();await refresh();check('native returns after preview',!!view.querySelector('[data-weather-glass-native]'));
+delete app.hass.states['switch.renamed'];await refresh();check('unload removes native layer',!mainCanvas());
+document.body.dataset.done='true';results.textContent+='DONE';
+})();
+</script></html>

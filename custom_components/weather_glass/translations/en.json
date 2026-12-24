@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Weather Glass",
+        "description": "Use a weather entity from your Home Assistant. No external account is needed. Dashboard paths are the first segment of the URL; e.g. home or dashboard-example.",
+        "data": {
+          "entity": "Weather entity",
+          "temperature_entity": "Outdoor temperature sensor (optional)",
+          "precipitation_entity": "Precipitation rate sensor in mm/h (optional)",
+          "sun_entity": "Sun entity (optional)",
+          "quality": "Render quality",
+          "intensity": "Weather intensity (0.5 soft / 1 normal / 1.5 strong)",
+          "cold_start": "Frost starts below (°C)",
+          "heat_start": "Heat starts above (°C)",
+          "blizzard_wind": "Blizzard wind threshold (km/h)",
+          "show_sun": "Show sun rays",
+          "show_garland": "Show holiday lights Dec 27–Jan 6",
+          "sidebar": "Blur effects behind desktop sidebar",
+          "included_paths": "Only these dashboard paths (comma-separated, blank = all)",
+          "excluded_paths": "Exclude these dashboard paths (comma-separated)"
+        }
+      }
+    },
+    "error": {
+      "weather_required": "Select an existing weather entity.",
+      "entity_missing": "Select an existing entity.",
+      "temperature_order": "Heat must start above frost.",
+      "invalid_paths": "Enter comma-separated dashboard IDs, not URLs or view paths."
+    },
+    "abort": {
+      "already_configured": "Weather Glass is already configured.",
+      "single_instance_allowed": "Weather Glass is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Weather Glass",
+        "description": "Use a weather entity from your Home Assistant. No external account is needed. Dashboard paths are the first segment of the URL; e.g. home or dashboard-example.",
+        "data": {
+          "entity": "Weather entity",
+          "temperature_entity": "Outdoor temperature sensor (optional)",
+          "precipitation_entity": "Precipitation rate sensor in mm/h (optional)",
+          "sun_entity": "Sun entity (optional)",
+          "quality": "Render quality",
+          "intensity": "Weather intensity (0.5 soft / 1 normal / 1.5 strong)",
+          "cold_start": "Frost starts below (°C)",
+          "heat_start": "Heat starts above (°C)",
+          "blizzard_wind": "Blizzard wind threshold (km/h)",
+          "show_sun": "Show sun rays",
+          "show_garland": "Show holiday lights Dec 27–Jan 6",
+          "sidebar": "Blur effects behind desktop sidebar",
+          "included_paths": "Only these dashboard paths (comma-separated, blank = all)",
+          "excluded_paths": "Exclude these dashboard paths (comma-separated)"
+        }
+      }
+    },
+    "error": {
+      "weather_required": "Select an existing weather entity.",
+      "entity_missing": "Select an existing entity.",
+      "temperature_order": "Heat must start above frost.",
+      "invalid_paths": "Enter comma-separated dashboard IDs, not URLs or view paths."
+    }
+  },
+  "entity": {
+    "switch": {
+      "effects": {
+        "name": "Weather Glass effects"
+      }
+    }
+  }
+}

@@ -1,0 +1,83 @@
+// Weather Glass: run with node --test tests/effects.test.cjs.
+// Extract only the local rendering and classification implementation, without mounting HA.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'../custom_components/weather_glass/www/weather-glass.js'),'utf8');
+const end=source.indexOf('  customElements.define(TAG,WeatherGlass);');
+assert.ok(end>0);
+let seed=12345678;
+const math=Object.create(Math);math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+class MockPath {constructor(){this.rounds=0;}moveTo(){}lineTo(){}quadraticCurveTo(){this.rounds++;}closePath(){}}
+const {WeatherGlass,classify,presets,holidayDate}=vm.runInNewContext(source.slice(0,end)+'return {WeatherGlass,classify,presets,holidayDate};})();',{customElements:{get:()=>false},HTMLElement:class{},Math:math,Path2D:MockPath,Date,Intl});
+function scene(state,attrs={},solar={},extra={},cfg={}){
+  return classify({states:{'weather.test':{state,attributes:{temperature:10,temperature_unit:'°C',wind_speed:0,wind_speed_unit:'km/h',...attrs}},'sun.sun':{state:'above_horizon',attributes:{elevation:42,azimuth:180},...solar},...extra}},{entity:'weather.test',...cfg});
+}
+const modes={
+  cloudy:{cloud:.85},partlycloudy:{cloud:.43,sun:.75},fog:{fog:.85},windy:{air:.85},
+  'windy-variant':{air:.85,cloud:.85,windyCloud:true},rainy:{rain:.58},pouring:{rain:1},
+  lightning:{storm:1,cloud:.85,rain:0},'lightning-rainy':{storm:1,cloud:.85,rain:1},
+  snowy:{snow:.45,blizzard:false},'snowy-rainy':{snow:.42,rain:.42},hail:{hail:.82,rain:.25},
+  sunny:{sun:.75},'clear-night':{sun:0,rain:0},exceptional:{rain:0,cloud:0},
+  unknown:{sun:0,rain:0,heat:0},unavailable:{snow:0,cloud:0,frost:0}
+};
+for(const [state,expected] of Object.entries(modes))test('weather: '+state,()=>{const out=scene(state);for(const [k,v] of Object.entries(expected))assert.equal(out[k],v,k)});
+test('temperature bounds and combinations',()=>{
+  assert.equal(scene('cloudy',{temperature:0}).frost,0);
+  assert.equal(scene('cloudy',{temperature:-10}).frost,.5);
+  assert.equal(scene('snowy',{temperature:-30}).frost,1);
+  assert.equal(scene('rainy',{temperature:18}).heat,0);
+  assert.equal(scene('rainy',{temperature:26.5}).heat,.5);
+  assert.equal(scene('pouring',{temperature:35}).heat,1);
+  assert.equal(scene('lightning-rainy',{temperature:45}).heat,1);
+  assert.equal(scene('pouring',{temperature:35}).rain,1);
+  assert.equal(scene('rainy',{temperature:14,temperature_unit:'°F'}).frost,.5);
+  assert.equal(scene('rainy',{temperature:263.15,temperature_unit:'K'}).frost,.5);
+  assert.equal(scene('rainy',{}, {},{'sensor.temp':{state:'-10',attributes:{unit_of_measurement:'°C'}}},{temperature_entity:'sensor.temp'}).frost,.5);
+});
+test('blizzard threshold and wind direction/units',()=>{
+  assert.equal(scene('snowy',{wind_speed:9.9}).blizzard,false);
+  assert.equal(scene('snowy',{wind_speed:10}).blizzard,true);
+  assert.equal(scene('snowy',{wind_speed:3,wind_speed_unit:'m/s'}).blizzard,true);
+  assert.equal(scene('snowy-rainy',{wind_speed:50}).blizzard,false);
+  assert.ok(scene('windy',{wind_bearing:90,wind_speed:20}).windX<-.99);
+  assert.ok(scene('windy-variant',{wind_bearing:270,wind_speed:20}).windX>.99);
+  assert.equal(scene('windy',{wind_speed:10,wind_speed_unit:'mph'}).windKmh,16.09344);
+  assert.equal(scene('windy',{wind_speed:10,wind_speed_unit:'kn'}).windKmh,18.52);
+});
+test('sun day/night, altitude, mirrored dawn/dusk',()=>{
+  assert.equal(scene('sunny',{}, {state:'below_horizon',attributes:{elevation:-10,azimuth:160}}).sun,0);
+  assert.equal(scene('partlycloudy',{}, {state:'above_horizon',attributes:{elevation:0,azimuth:100}}).sun,0);
+  const a=scene('sunny',{}, {state:'above_horizon',attributes:{elevation:8,azimuth:90}});
+  const b=scene('sunny',{}, {state:'above_horizon',attributes:{elevation:8,azimuth:270}});
+  assert.ok(a.sun>0&&a.sunX<.5&&b.sunX>.5);
+  assert.ok(Math.abs(a.sunX+b.sunX-1)<1e-8);
+  assert.equal(scene('sunny',{}, {}, {},{show_sun:false}).sun,0);
+});
+test('optional rain sensor units',()=>{
+  const cfg={precipitation_entity:'sensor.rain'};
+  assert.equal(scene('rainy',{}, {},{'sensor.rain':{state:'1',attributes:{unit_of_measurement:'mm/h'}}},cfg).rain,1/6);
+  assert.equal(scene('rainy',{}, {},{'sensor.rain':{state:'1',attributes:{unit_of_measurement:'mm'}}},cfg).rain,.58);
+});
+test('holiday Moscow boundaries',()=>{
+  for(const [stamp,expected] of [['2026-12-26T20:59:59Z',false],['2026-12-26T21:00:00Z',true],['2027-01-01T00:00:00Z',true],['2027-01-06T20:59:59Z',true],['2027-01-06T21:00:00Z',false]])
+    assert.equal(holidayDate('Europe/Moscow',new Date(stamp)),expected,stamp);
+});
+test('rounded black-wire garland geometry',()=>{
+  const o=Object.create(WeatherGlass.prototype);o.low=()=>false;
+  const g=o.garlandLayout(1280,720);assert.equal(g.wire.rounds,4);assert.ok(g.bulbs.length>100);
+  for(const b of g.bulbs)assert.ok(b.rate>=.30&&b.rate<=.444);
+});
+test('large rain drops, heavy rain denser and larger, drizzle preserved',()=>{
+  const o=Object.create(WeatherGlass.prototype);o.w=1000;o.h=800;o.low=()=>false;
+  const samples=Object.fromEntries([.28,.63,1].map(level=>{o.scene={rainLevel:level};return [level,Array.from({length:5000},()=>o.makeDrop(false).r)]}));
+  assert.ok(Math.min(...samples[.28])<1);
+  assert.ok(samples[.63].every(v=>v>=2.9&&v<=6));
+  assert.ok(samples[1].every(v=>v>=3.5&&v<=8.2));
+  assert.ok(samples[.63].filter(v=>v>=4.2).length/5000>.60);
+  assert.ok(samples[1].filter(v=>v>=5).length/5000>.70);
+  o.scene={...presets.rain,rainLevel:.63};o.reseed();const normalCount=o.drops.length;
+  o.scene={...presets.downpour,rainLevel:1};o.reseed();assert.ok(o.drops.length>normalCount*2);
+});
