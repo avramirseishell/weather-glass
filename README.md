@@ -6,13 +6,17 @@
 
 Bring the weather to life on your Home Assistant dashboards. Weather Glass adds animated atmospheric effects behind your cards and navigation without replacing your wallpaper. Rendering happens locally in the browser using Canvas 2D and follows the weather at your home.
 
-![Rain on an example dashboard](docs/screenshots/rain.png)
+![Animated thunderstorm on a Home Assistant dashboard](docs/screenshots/thunder.webp)
 
-| Snow and frost | Sun through clouds |
+| Cloudy | Sunny |
 | --- | --- |
-| ![Frost](docs/screenshots/frost.png) | ![Sun](docs/screenshots/sun.png) |
+| ![Clouds](docs/screenshots/cloudy.png) | ![Sun rays](docs/screenshots/sun.png) |
+| **Frost** | **Sunny and hot** |
+| ![Frost](docs/screenshots/frost.png) | ![Sun rays and heat frame](docs/screenshots/heat.png) |
 
-![Holiday lights](docs/screenshots/garland.png)
+![Snow, frost and holiday lights](docs/screenshots/garland.png)
+
+*Home Assistant dashboard examples with simulated weather and illustrative forecast values.*
 
 ## Features
 

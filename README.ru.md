@@ -6,13 +6,17 @@
 
 Погодное стекло оживляет дашборды Home Assistant: дождь стекает по стеклу, плывут облака, падает снег и меняются солнечные лучи. Эффекты анимируются за карточками, сохраняя исходный фон и тему. Для отрисовки используется локальный Canvas 2D.
 
-![Ливень](docs/screenshots/rain.png)
+![Анимированная гроза на дашборде Home Assistant](docs/screenshots/thunder.webp)
 
-| Снег и иней | Солнце сквозь облака |
+| Облачно | Ясно |
 | --- | --- |
-| ![Мороз](docs/screenshots/frost.png) | ![Солнечные лучи](docs/screenshots/sun.png) |
+| ![Облака](docs/screenshots/cloudy.png) | ![Солнечные лучи](docs/screenshots/sun.png) |
+| **Мороз** | **Ясно и жарко** |
+| ![Мороз](docs/screenshots/frost.png) | ![Солнечные лучи и рамка жары](docs/screenshots/heat.png) |
 
-![Новогодняя гирлянда](docs/screenshots/garland.png)
+![Снег, иней и новогодняя гирлянда](docs/screenshots/garland.png)
+
+*Примеры дашборда Home Assistant с имитацией погоды и демонстрационными значениями прогноза.*
 
 ## Возможности
 
