@@ -38,6 +38,17 @@
     const include=paths(cfg.included_paths),exclude=paths(cfg.excluded_paths);
     return !!path&&!exclude.includes(path)&&(!include.length||include.includes(path));
   }
+  // A fixed app canvas uses viewport coordinates, not the scrollable host's
+  // bounding box. Keep the optional mobile toolbar inset independent of scroll.
+  function layerBounds(viewportWidth,viewportHeight,documentWidth,appScope,mobileInset,rect){
+    if(appScope){
+      const width=Math.max(0,Math.min(viewportWidth,documentWidth>0?documentWidth:viewportWidth));
+      const top=clamp(number(mobileInset,0),0,viewportHeight);
+      return {left:0,top,w:width,h:Math.max(0,viewportHeight-top)};
+    }
+    const top=Math.max(0,rect.top),left=Math.max(0,rect.left);
+    return {left,top,w:Math.max(0,Math.min(viewportWidth,rect.right)-left),h:Math.max(0,Math.min(viewportHeight,rect.bottom)-top)};
+  }
   function parentAcross(node) {
     return node.parentElement || node.getRootNode()?.host || null;
   }
@@ -273,10 +284,21 @@
       }
       if(mobile&&this.sidebarMirror)this.removeSidebarMirror();
       if(!mobile&&wanted!==this.view&&!this.sidebarMirror)this.attachSidebarMirror(wanted);
-      const r=wanted.getBoundingClientRect();
-      const inset=mobile&&wanted!==this.view?Math.max(0,Math.min(120,this.view.getBoundingClientRect().top-r.top-18)):0;
-      let top=Math.max(0,r.top+inset), left=Math.max(0,r.left);
-      let w=Math.max(0,Math.min(innerWidth,r.right)-left), h=Math.max(0,Math.min(innerHeight,r.bottom)-top);
+      const r=wanted.getBoundingClientRect(),appScope=wanted!==this.view;
+      let inset=0;
+      if(mobile&&appScope){
+        const viewportKey=innerWidth+'x'+innerHeight;
+        if(this.mobileInsetKey!==viewportKey){
+          const gap=this.view.getBoundingClientRect().top-r.top;
+          // A route may be restored partway through an inner scroll. Preserve
+          // the last valid toolbar inset rather than measuring off-screen content.
+          this.mobileInset=gap>=0&&gap<=138?clamp(gap-18,0,120):number(this.mobileInset,38);
+          this.mobileInsetKey=viewportKey;
+        }
+        inset=this.mobileInset;
+      }else this.mobileInsetKey=null;
+      const {top,left,w,h}=layerBounds(innerWidth,innerHeight,document.documentElement.clientWidth,appScope,inset,r);
+      this.layer.dataset.anchor=appScope?'viewport':'view';
       if(w<2||h<2){this.layer.style.display='none';this.stop();return;}
       this.applyLayer();
       Object.assign(this.layer.style,{left:left+'px',top:top+'px',width:w+'px',height:h+'px'});

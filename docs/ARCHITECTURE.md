@@ -12,7 +12,7 @@
 
 `www/weather-glass.js` is a dependency-free IIFE loaded as an extra module. Canvas 2D, not WebGL. It reads the existing `hass.states` for the selected weather/source entities and never calls actions/services or sends data externally. It checks active dashboard routes and native view layout, attaches one invisible custom element and one canvas instead of adding a card to any Lovelace grid. It removes its canvas, mirror, observers and owned styles during route change, switch off or unload. Settings changes recreate one layer; weather changes update scene state.
 
-At desktop width, the same raster is cropped into the isolated sidebar only if the existing drawer has its own background. It uses blur and modest darkening, not a second simulation. Below 870 CSS pixels it does not mirror the drawer and shifts the upper edge towards the toolbar. UI interactions use the underlying original controls because the canvas has `pointer-events:none`.
+The app-scoped canvas is anchored to the viewport, with usable browser width and a stable mobile toolbar inset; scrolling the host does not alter the canvas dimensions. At desktop width, the same raster is cropped into the isolated sidebar only if the existing drawer has its own background. It uses blur and modest darkening, not a second simulation. Below 870 CSS pixels it does not mirror the drawer and shifts the upper edge towards the toolbar. UI interactions use the underlying original controls because the canvas has `pointer-events:none`.
 
 The optional preview card claims the canvas for that view, including when a native layer was present; the ordinary layer returns when the preview disappears. Its synthetic effect choice is client-local. It does not persist test weather or modify HA entities.
 

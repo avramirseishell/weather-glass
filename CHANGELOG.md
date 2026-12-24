@@ -9,3 +9,4 @@
 - UI configuration in English and Russian, selectable weather sources, temperature and wind thresholds.
 - Four quality modes, adjustable intensity, reduced-motion support and global on/off switch.
 - Local Canvas 2D rendering without external assets or analytics.
+- Viewport-anchored effects remain full-height while scrolling the dashboard.
