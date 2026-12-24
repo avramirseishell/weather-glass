@@ -1,6 +1,9 @@
 {
   "domain": "weather_glass",
   "name": "Weather Glass",
+  "categories": [
+    "weather_alerts"
+  ],
   "codeowners": [
     "@avramirseishell"
   ],
