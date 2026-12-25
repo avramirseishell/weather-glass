@@ -839,15 +839,20 @@
     }
     fog(c,w,h,t,s){
       const a=clamp(s.fog,0,1.35),dir=s.windDir<0?-1:1;
-      c.save();
-      for(let i=0;i<3;i++){
-        const width=w*(1.1+i*.24),height=h*(.24+i*.055);
-        const x=-((t*(3.2+i*2.7)*dir+i*width*.31)%width+width)%width;
-        c.globalAlpha=clamp(a*(.36-i*.045),0,.55);
-        for(let dx=x;dx<w;dx+=width)c.drawImage(this.fogSprite(i),dx,h-height,width,height);
-        if(i===0)this.layer.dataset.fogX=x.toFixed(1);
+      // The same soft fog bank hugs both edges. Mirror vertically, with
+      // independent horizontal phases so the two layers do not look identical.
+      for(const top of [false,true]){
+        c.save();
+        if(top){c.translate(0,h);c.scale(1,-1);}
+        for(let i=0;i<3;i++){
+          const width=w*(1.1+i*.24),height=h*(.24+i*.055);
+          const x=-((t*(3.2+i*2.7)*dir+i*width*.31+(top?width*.43:0))%width+width)%width;
+          c.globalAlpha=clamp(a*(.36-i*.045),0,.55);
+          for(let dx=x;dx<w;dx+=width)c.drawImage(this.fogSprite(i),dx,h-height,width,height);
+          if(i===0)this.layer.dataset[top?'fogTopX':'fogX']=x.toFixed(1);
+        }
+        c.restore();
       }
-      c.restore();
     }
     heat(c,w,h,t,a){
       // Rasterize the transparent border at reduced resolution, then smoothly enlarge.

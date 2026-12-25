@@ -1,6 +1,6 @@
 """Weather Glass defaults shared by setup, options and frontend."""
 DOMAIN = "weather_glass"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 STATIC_URL = "/weather_glass_static"
 SCRIPT_URL = f"{STATIC_URL}/weather-glass.js?v={VERSION}"
 CONFIG_ATTRIBUTE = "weather_glass_config"

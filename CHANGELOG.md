@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Fog now drifts along both the top and bottom edges, with matching softness and independent motion.
+- Clarified the Russian name of the effects switch without changing its entity ID.
+- Added regression coverage for the mirrored fog layers.
+
 ## 0.1.0
 
 - Initial Weather Glass integration for Home Assistant.

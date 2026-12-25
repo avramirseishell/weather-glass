@@ -21,7 +21,7 @@ Bring the weather to life on your Home Assistant dashboards. Weather Glass adds 
 ## Features
 
 - Rain beads and winding wet trails, drizzle, downpour, snow, blizzard, sleet and hail.
-- Moving clouds, low fog, wind gusts and branching lightning.
+- Moving clouds, soft fog along the top and bottom, wind gusts and branching lightning.
 - Animated sunlight follows the sun's position, with warm sunrise and sunset colors and softer rays through clouds.
 - Frost and heat appear as a subtle animated perimeter effect, with configurable temperature thresholds.
 - Optional colorful holiday lights from December 27 through January 6.
@@ -82,7 +82,7 @@ The integration creates a **Weather Glass effects** switch. Add it to a dashboar
 | Clear / partly cloudy | Solar rays during daylight; animated cloud shadows in partly cloudy conditions. |
 | Cloudy | Slowly moving, overlapping clouds. |
 | Windy / windy cloudy | Flowing wind streaks; faster clouds when present, in the direction of wind. |
-| Fog | Soft moving mist along the lower edge. |
+| Fog | Soft moving mist along the upper and lower edges, drifting independently. |
 | Rain / drizzle / pouring | Rain streaks, glass droplets and water trails with different density and size. |
 | Thunderstorm | Brief branching lightning; heavy rain added for thunderstorms with precipitation. |
 | Snow / sleet / hail | Depth-varied snow or ice particles; blizzard dynamics above the configured wind threshold. |

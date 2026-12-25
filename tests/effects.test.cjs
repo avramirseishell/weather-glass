@@ -81,3 +81,25 @@ test('large rain drops, heavy rain denser and larger, drizzle preserved',()=>{
   o.scene={...presets.rain,rainLevel:.63};o.reseed();const normalCount=o.drops.length;
   o.scene={...presets.downpour,rainLevel:1};o.reseed();assert.ok(o.drops.length>normalCount*2);
 });
+
+test('fog: equally soft mirrored top and bottom banks, independently drifting',()=>{
+  const o=Object.create(WeatherGlass.prototype);o.layer={dataset:{}};o.fogSprite=i=>i;
+  const calls=[],stack=[];let yOffset=0,yScale=1;
+  const ctx={globalAlpha:1,save(){stack.push([yOffset,yScale,this.globalAlpha])},
+    restore(){[yOffset,yScale,this.globalAlpha]=stack.pop()},
+    translate(x,y){yOffset+=yScale*y},scale(x,y){yScale*=y},
+    drawImage(i,x,y,w,h){calls.push({i,x,y:yOffset+y*yScale,h:h*yScale,w,alpha:this.globalAlpha})}};
+  o.fog(ctx,1000,800,7,{fog:.85,windDir:1});
+  const bottom=calls.filter(d=>d.h>0),top=calls.filter(d=>d.h<0);
+  assert.ok(bottom.length>=3&&top.length>=3);
+  for(let i=0;i<3;i++){
+    const b=bottom.find(d=>d.i===i),a=top.find(d=>d.i===i);
+    assert.ok(b&&a);assert.equal(b.y+b.h,800);assert.equal(a.y+a.h,0);
+    assert.equal(a.h,-b.h);assert.equal(a.alpha,b.alpha);assert.notEqual(a.x,b.x);
+    assert.ok(b.y>400&&a.y<400);
+  }
+  const oldBottom=o.layer.dataset.fogX,oldTop=o.layer.dataset.fogTopX;
+  o.fog(ctx,1000,800,9,{fog:.85,windDir:1});
+  assert.notEqual(o.layer.dataset.fogX,oldBottom);assert.notEqual(o.layer.dataset.fogTopX,oldTop);
+  assert.equal(stack.length,0);assert.equal(yScale,1);
+});
