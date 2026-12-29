@@ -29,6 +29,11 @@ const refresh=async()=>{window.dispatchEvent(new Event('location-changed'));awai
 (async()=>{if(demo){if(demo==='garland'){const preview=document.createElement('weather-glass-preview');preview.setConfig({preview:true,entity:'weather.example'});preview.hass=app.hass;view.append(preview);const select=preview.shadowRoot.querySelector('select[aria-label="Holiday lights"]');select.value='on';select.dispatchEvent(new Event('change'));}results.hidden=true;return;}
 await wait(650);check('native canvas mounted',!!mainCanvas()&&mainCanvas().dataset.scope==='app');
 check('clouds real render',Number(mainCanvas()?.dataset.cloud)>0);
+check('measured wind with cloudy condition',Number(mainCanvas()?.dataset.air)>0&&Number(mainCanvas()?.dataset.cloudSpeed)>0);
+app.hass.states['weather.example'].state='partlycloudy';await refresh();check('partly cloudy wind and sun',Number(mainCanvas()?.dataset.air)>0&&Number(mainCanvas()?.dataset.cloud)>0&&Number(mainCanvas()?.dataset.sun)>0);
+app.hass.states['weather.example'].state='snowy';await refresh();check('blizzard without duplicate wind',mainCanvas()?.dataset.blizzard==='true'&&Number(mainCanvas()?.dataset.air)===0);
+app.hass.states['weather.example'].state='cloudy';app.hass.states['weather.example'].attributes.wind_speed=9.9;await refresh();check('below wind threshold',Number(mainCanvas()?.dataset.air)===0);
+app.hass.states['weather.example'].attributes.wind_speed=15;await refresh();
 check('sidebar responsive',innerWidth<=870?!mirror():!!mirror());
 check('no hidden grid card',view.querySelector('section').children.length===5);
 app.hass.states['weather.example'].state='pouring';await refresh();check('heavy rain via weather entity',Number(mainCanvas()?.dataset.droplets)>0);

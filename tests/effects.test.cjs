@@ -103,3 +103,56 @@ test('fog: equally soft mirrored top and bottom banks, independently drifting',(
   assert.notEqual(o.layer.dataset.fogX,oldBottom);assert.notEqual(o.layer.dataset.fogTopX,oldTop);
   assert.equal(stack.length,0);assert.equal(yScale,1);
 });
+
+test('measured wind is additive at 10 km/h, independent of provider labels',()=>{
+  const below=scene('cloudy',{wind_speed:9.99,wind_gust_speed:45});
+  assert.equal(below.air,0);assert.equal(below.windyCloud,false);
+  const edge=scene('cloudy',{wind_speed:10});
+  assert.ok(edge.air>0);assert.equal(edge.windyCloud,true);assert.equal(edge.cloud,.85);
+  const real=scene('cloudy',{wind_speed:19.44,wind_gust_speed:40.68,wind_bearing:164});
+  assert.equal(real.windKmh,19.44);assert.equal(real.windyCloud,true);assert.ok(real.air>scene('cloudy',{wind_speed:19.44}).air);
+  assert.ok(real.air<=1.2);assert.ok(real.windX<0&&real.windY<0);
+  for(const [unit,speed] of [['m/s',2.8],['mph',6.3],['kn',5.5]]){
+    assert.ok(scene('cloudy',{wind_speed:speed,wind_speed_unit:unit}).air>0,unit);
+  }
+  assert.equal(scene('cloudy',{wind_speed:2.7,wind_speed_unit:'m/s'}).air,0);
+  assert.ok(Math.abs(scene('cloudy',{wind_speed:5.4,wind_speed_unit:'m/s',wind_gust_speed:11.3}).air-real.air)<1e-10);
+  assert.equal(scene('cloudy',{wind_speed:null,wind_gust_speed:90}).air,0);
+  assert.equal(scene('cloudy',{wind_speed:-5,wind_gust_speed:90}).air,0);
+  assert.equal(scene('exceptional',{wind_speed:50}).air,0);
+  assert.equal(scene('unavailable',{wind_speed:50}).air,0);
+  assert.equal(scene('windy',{wind_speed:0}).air,.85);
+  assert.equal(scene('windy-variant',{wind_speed:5}).windyCloud,true);
+});
+test('wind combines with sun, clouds, fog, rain, thunder, hail and sleet',()=>{
+  for(const [state,parts] of Object.entries({
+    partlycloudy:['cloud','sun'],sunny:['sun'],'clear-night':[],
+    fog:['fog'],rainy:['rain'],pouring:['rain'],lightning:['storm','cloud'],
+    'lightning-rainy':['storm','cloud','rain'],hail:['hail','rain'],'snowy-rainy':['snow','rain']
+  })){
+    const cold=scene(state,{wind_speed:22,temperature:-5});
+    assert.ok(cold.air>0,state);assert.ok(cold.frost>0,state);
+    for(const k of parts)assert.ok(cold[k]>0,state+' '+k);
+    assert.equal(cold.windyCloud,parts.includes('cloud'),state);
+  }
+  const blizzard=scene('snowy',{wind_speed:10,wind_gust_speed:50});
+  assert.equal(blizzard.blizzard,true);assert.ok(blizzard.snow>0);assert.equal(blizzard.air,0);
+  const custom=scene('snowy',{wind_speed:15},{},{},{blizzard_wind:20});
+  assert.equal(custom.blizzard,false);assert.ok(custom.air>0);
+});
+test('actual cloud motion follows wind for both overcast and partly cloudy',()=>{
+  for(const cloud of [1.275,.645]){
+    for(const windX of [-1,1]){
+      const o=Object.create(WeatherGlass.prototype);o.layer={dataset:{}};o.cloudSprite=i=>i;
+      const ctx={globalAlpha:1,save(){},restore(){},drawImage(){}};
+      const s={cloud,wind:.46,windDir:windX,windX,windKmh:20,windyCloud:true,sunX:.5};
+      o.clouds(ctx,1000,800,0,s);const before=Number(o.layer.dataset.cloudX);
+      o.clouds(ctx,1000,800,.1,s);const after=Number(o.layer.dataset.cloudX);
+      assert.equal(Number(o.layer.dataset.cloudSpeed),windX*30);
+      assert.ok((after-before)*windX>0,cloud+' '+windX);
+      const old=Number(o.layer.dataset.cloudX);
+      o.clouds(ctx,1000,800,.2,{...s,windyCloud:false});
+      assert.ok(Math.abs(Number(o.layer.dataset.cloudX)-old)<10);
+    }
+  }
+});

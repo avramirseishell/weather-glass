@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- Wind streaks now activate from a measured speed of 10 km/h, regardless of the weather condition, and gusts increase their intensity.
+- Cloudy and partly cloudy scenes accelerate clouds along the actual wind direction without replacing sunlight, fog or precipitation.
+- Blizzard keeps its own wind motion without a duplicate streak layer; explicit windy conditions remain supported.
+- Marketplace installation now starts with search, with the repository link as a fallback.
+
 ## 0.1.1
 
 - Fog now drifts along both the top and bottom edges, with matching softness and independent motion.

@@ -69,11 +69,10 @@
       if(tempSensor.attributes.unit_of_measurement==='°F') t=(t-32)*5/9;
       if(tempSensor.attributes.unit_of_measurement==='K') t-=273.15;
     }
-    let wind=number(a.wind_speed,0), unit=a.wind_speed_unit;
-    if(unit==='m/s')wind*=3.6;
-    else if(unit==='mph')wind*=1.609344;
-    else if(unit==='kn')wind*=1.852;
-    out.windKmh=Math.max(0,wind);out.wind=clamp(wind/42,0,1);
+    const unit=a.wind_speed_unit, factor=unit==='m/s'?3.6:unit==='mph'?1.609344:unit==='kn'?1.852:1;
+    const wind=Math.max(0,number(a.wind_speed,0)*factor);
+    const gust=Math.max(wind,number(a.wind_gust_speed,wind/factor)*factor);
+    out.windKmh=wind;out.wind=clamp(wind/42,0,1);
     const bearing=number(a.wind_bearing);
     if(Number.isFinite(bearing)){const rad=bearing*Math.PI/180,component=-Math.sin(rad);out.windX=component;out.windY=Math.cos(rad);out.windDir=Math.abs(component)<.18?(component<0?-.18:.18):component;}
     let rain=NaN;
@@ -92,6 +91,17 @@
       case 'snowy':out.blizzard=wind>=number(cfg.blizzard_wind,10);out.snow=out.blizzard?clamp(.83+out.wind*.17,.83,1):clamp(.45+out.wind*.52,.45,.82);break;
       case 'snowy-rainy':out.snow=.42;out.rain=.42;break;
       case 'hail':out.hail=.82;out.rain=.25;break;
+    }
+    // Wind is independent of the provider's weather condition. Keep native
+    // windy states, and use the measured speed for providers without them.
+    // Blizzard already has its own wind motion: do not draw a second overlay.
+    if(!out.blizzard&&s.state!=='exceptional'&&(wind>=10||out.air>0)){
+      if(wind>=10){
+        const strength=.60+clamp((wind-10)/40,0,1)*.35;
+        const gustBoost=clamp((gust-wind)/100,0,.25);
+        out.air=clamp(Math.max(out.air,strength)+gustBoost,0,1.2);
+      }
+      if(out.cloud>0)out.windyCloud=true;
     }
     if(Number.isFinite(t)){
       const cold=number(cfg.cold_start,0), hot=number(cfg.heat_start,18);
@@ -801,16 +811,22 @@
       const density=clamp(s.cloud,0,1.35),dir=s.windDir<0?-1:1;
       const count=density>.85?5:3;
       let uncovered=1;
+      const overcast=density>.85,span=w*1.76;
+      const windySpeed=clamp(s.windKmh*1.5,0,180)*s.windX;
+      const signedSpeed=s.windyCloud?windySpeed:(5.8+Math.abs(s.wind)*3)*dir;
+      const drift=this.cloudDrift ||= {t,pos:0,partial:[]};
+      const dt=clamp(t-drift.t,0,.15);drift.pos+=signedSpeed*dt;drift.t=t;
       c.save();
       for(let i=0;i<count;i++){
         const width=w*(.515+.1125*(i%3)),height=Math.min(h*.316,width*.3955)*.95;
         const travel=w+width*2,speed=4.5+(i%3)*1.6+Math.abs(s.wind)*3;
         // Overcast has coherently spaced masses: they may overlap but cannot
         // all randomly drift off-screen together. Partly cloudy keeps gaps.
-        const overcast=density>.85,span=w*1.76,signedSpeed=s.windyCloud?clamp(s.windKmh*1.5,0,180)*s.windX:(5.8+Math.abs(s.wind)*3)*dir;
-        if(i===0){const d=this.cloudDrift ||= {t,pos:0};d.pos+=signedSpeed*clamp(t-d.t,0,.15);d.t=t;this.layer.dataset.cloudSpeed=signedSpeed.toFixed(2);}
-        const center=((this.cloudDrift.pos+(i+.3)*span/count)%span+span)%span-w*.38;
-        const x=overcast?center-width/2+Math.sin(t*.035+i)*w*.024:((t*speed*dir+(i+.3)*travel/count)%travel+travel)%travel-width;
+        const partialSpeed=s.windyCloud?windySpeed:speed*dir;
+        drift.partial[i]=(drift.partial[i]??(t*speed*dir))+partialSpeed*dt;
+        if(i===0)this.layer.dataset.cloudSpeed=(overcast?signedSpeed:partialSpeed).toFixed(2);
+        const center=((drift.pos+(i+.3)*span/count)%span+span)%span-w*.38;
+        const x=overcast?center-width/2+Math.sin(t*.035+i)*w*.024:((drift.partial[i]+(i+.3)*travel/count)%travel+travel)%travel-width;
         const y=-height*(.145+(i%3)*.08775)+Math.sin(t*.042+i)*height*.048;
         c.globalAlpha=clamp(density*(.313+.0415*(i%3)),0,.552);
         c.drawImage(this.cloudSprite(i%4),x,y,width,height);
