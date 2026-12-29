@@ -35,11 +35,12 @@ Requires Home Assistant **2026.11 or later** with a configured weather entity. V
 
 ### Marketplace
 
-1. Open **Settings → Marketplace** and choose **Add from link**.
-2. Enter `https://github.com/avramirseishell/weather-glass` and select **Integration**. Connect GitHub if prompted.
-3. Install an available release. Restart Home Assistant if requested.
-4. Go to **Settings → Devices & services → Add integration**, search for **Weather Glass**, and follow the setup dialog.
-5. Refresh the browser or Companion App after setup to load the frontend module.
+1. Open **Settings → Marketplace** and search for **Weather Glass**.
+2. Install an available release. Restart Home Assistant if requested.
+3. Go to **Settings → Devices & services → Add integration**, search for **Weather Glass**, and follow the setup dialog.
+4. Refresh the browser or Companion App after setup to load the frontend module.
+
+If Weather Glass has not appeared in your Marketplace search yet, choose **Add from link**, enter `https://github.com/avramirseishell/weather-glass` and select **Integration**. Connect GitHub if prompted, then continue with step 2.
 
 ### Manual installation
 
