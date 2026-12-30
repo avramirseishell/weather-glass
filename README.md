@@ -66,6 +66,7 @@ Open Weather Glass in **Devices & services → Configure** to change its options
 | Intensity | Soft (0.5), normal (1) or strong (1.5, default). |
 | Frost threshold | Below 0 °C by default. |
 | Heat threshold | Above +18 °C by default. |
+| Wind streak threshold | Measured wind from 15 km/h by default (0–120 km/h; 0 means any nonzero measured wind). Independent of the blizzard threshold. |
 | Blizzard threshold | Snowfall with wind from 10 km/h by default. |
 | Sun rays | Enable or disable animated sunlight. |
 | Holiday lights | Enable calendar-based lights, December 27–January 6 inclusive in the HA timezone. |
@@ -83,13 +84,15 @@ The integration creates a **Weather Glass effects** switch. Add it to a dashboar
 | --- | --- |
 | Clear / partly cloudy | Solar rays during daylight; animated cloud shadows in partly cloudy conditions. |
 | Cloudy | Slowly moving, overlapping clouds. |
-| Windy / measured wind ≥10 km/h | Flowing wind streaks, with stronger gusts increasing intensity. Clouds accelerate in the direction of wind; the other weather effects remain. Blizzard uses its own wind motion without duplicate streaks. |
+| Windy / measured wind ≥ configured threshold (default 15 km/h) | Flowing wind streaks, with stronger gusts increasing intensity. Clouds accelerate in the direction of wind; the other weather effects remain. Blizzard uses its own wind motion without duplicate streaks. |
 | Fog | Soft moving mist along the upper and lower edges, drifting independently. |
 | Rain / drizzle / pouring | Rain streaks, glass droplets and water trails with different density and size. |
 | Thunderstorm | Brief branching lightning; heavy rain added for thunderstorms with precipitation. |
 | Snow / sleet / hail | Depth-varied snow or ice particles; blizzard dynamics above the configured wind threshold. |
 | Cold / hot | A smooth temperature-dependent frost or heat frame, independent of other weather. |
 | Holiday period | Color-changing lights layered above frost and below other weather effects. |
+
+Measured wind speed takes priority over a provider's windy condition; if speed is missing, native windy and windy-variant conditions remain supported. Gusts alone do not enable streaks. Changes to the threshold apply without restarting Home Assistant.
 
 If the weather source becomes unavailable, weather effects are cleared; enabled holiday lights can still follow the calendar.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Added a configurable wind streak threshold (0–120 km/h), defaulting to 15 km/h, independent of the existing 10 km/h blizzard default.
+- Measured wind takes priority over native windy labels; native labels remain a fallback when speed is missing. Gusts only amplify active wind effects.
+- The threshold updates live, including the preview's live weather mode, with no reset of existing settings.
+
 ## 0.1.2
 
 - Wind streaks now activate from a measured speed of 10 km/h, regardless of the weather condition, and gusts increase their intensity.

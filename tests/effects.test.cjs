@@ -16,8 +16,8 @@ function scene(state,attrs={},solar={},extra={},cfg={}){
   return classify({states:{'weather.test':{state,attributes:{temperature:10,temperature_unit:'°C',wind_speed:0,wind_speed_unit:'km/h',...attrs}},'sun.sun':{state:'above_horizon',attributes:{elevation:42,azimuth:180},...solar},...extra}},{entity:'weather.test',...cfg});
 }
 const modes={
-  cloudy:{cloud:.85},partlycloudy:{cloud:.43,sun:.75},fog:{fog:.85},windy:{air:.85},
-  'windy-variant':{air:.85,cloud:.85,windyCloud:true},rainy:{rain:.58},pouring:{rain:1},
+  cloudy:{cloud:.85},partlycloudy:{cloud:.43,sun:.75},fog:{fog:.85},windy:{air:0},
+  'windy-variant':{air:0,cloud:.85,windyCloud:false},rainy:{rain:.58},pouring:{rain:1},
   lightning:{storm:1,cloud:.85,rain:0},'lightning-rainy':{storm:1,cloud:.85,rain:1},
   snowy:{snow:.45,blizzard:false},'snowy-rainy':{snow:.42,rain:.42},hail:{hail:.82,rain:.25},
   sunny:{sun:.75},'clear-night':{sun:0,rain:0},exceptional:{rain:0,cloud:0},
@@ -104,25 +104,45 @@ test('fog: equally soft mirrored top and bottom banks, independently drifting',(
   assert.equal(stack.length,0);assert.equal(yScale,1);
 });
 
-test('measured wind is additive at 10 km/h, independent of provider labels',()=>{
-  const below=scene('cloudy',{wind_speed:9.99,wind_gust_speed:45});
+test('measured wind is additive at the default 15 km/h, independent of provider labels',()=>{
+  const below=scene('cloudy',{wind_speed:14.99,wind_gust_speed:45});
   assert.equal(below.air,0);assert.equal(below.windyCloud,false);
-  const edge=scene('cloudy',{wind_speed:10});
+  const edge=scene('cloudy',{wind_speed:15});
   assert.ok(edge.air>0);assert.equal(edge.windyCloud,true);assert.equal(edge.cloud,.85);
   const real=scene('cloudy',{wind_speed:19.44,wind_gust_speed:40.68,wind_bearing:164});
   assert.equal(real.windKmh,19.44);assert.equal(real.windyCloud,true);assert.ok(real.air>scene('cloudy',{wind_speed:19.44}).air);
   assert.ok(real.air<=1.2);assert.ok(real.windX<0&&real.windY<0);
-  for(const [unit,speed] of [['m/s',2.8],['mph',6.3],['kn',5.5]]){
+  for(const [unit,speed] of [['m/s',4.2],['mph',9.4],['kn',8.2]]){
     assert.ok(scene('cloudy',{wind_speed:speed,wind_speed_unit:unit}).air>0,unit);
   }
-  assert.equal(scene('cloudy',{wind_speed:2.7,wind_speed_unit:'m/s'}).air,0);
+  assert.equal(scene('cloudy',{wind_speed:4.1,wind_speed_unit:'m/s'}).air,0);
   assert.ok(Math.abs(scene('cloudy',{wind_speed:5.4,wind_speed_unit:'m/s',wind_gust_speed:11.3}).air-real.air)<1e-10);
   assert.equal(scene('cloudy',{wind_speed:null,wind_gust_speed:90}).air,0);
   assert.equal(scene('cloudy',{wind_speed:-5,wind_gust_speed:90}).air,0);
   assert.equal(scene('exceptional',{wind_speed:50}).air,0);
   assert.equal(scene('unavailable',{wind_speed:50}).air,0);
-  assert.equal(scene('windy',{wind_speed:0}).air,.85);
-  assert.equal(scene('windy-variant',{wind_speed:5}).windyCloud,true);
+  assert.equal(scene('windy',{wind_speed:0}).air,0);
+  assert.equal(scene('windy-variant',{wind_speed:5}).windyCloud,false);
+  assert.equal(scene('windy',{wind_speed:null}).air,.85);
+  assert.equal(scene('windy-variant',{wind_speed:undefined}).windyCloud,true);
+  assert.ok(scene('windy',{wind_speed:15}).air>0);
+  assert.equal(scene('windy-variant',{wind_speed:15}).windyCloud,true);
+});
+test('wind threshold independent of blizzard, valid range and zero',()=>{
+  const at=(state,speed,threshold,extra={})=>scene(state,{wind_speed:speed,...extra},{},{},{wind_threshold:threshold});
+  assert.equal(at('cloudy',24.99,25,{wind_gust_speed:100}).air,0);
+  assert.ok(at('cloudy',25,25).air>0);
+  assert.equal(at('windy',19.99,20).air,0);
+  assert.ok(at('windy-variant',20,20).windyCloud);
+  assert.equal(at('cloudy',0,0).air,0);
+  assert.equal(at('cloudy',null,0).air,0);
+  assert.ok(at('cloudy',.1,0).air>0);
+  assert.equal(at('cloudy',119.99,120).air,0);
+  assert.ok(at('cloudy',120,120).air>0);
+  assert.equal(at('cloudy',14.99,undefined).air,0);
+  assert.ok(at('cloudy',15,undefined).air>0);
+  const snow=at('snowy',12,25);assert.equal(snow.blizzard,true);assert.equal(snow.air,0);
+  assert.ok(scene('snowy',{wind_speed:12},{},{},{wind_threshold:10,blizzard_wind:20}).air>0);
 });
 test('wind combines with sun, clouds, fog, rain, thunder, hail and sleet',()=>{
   for(const [state,parts] of Object.entries({

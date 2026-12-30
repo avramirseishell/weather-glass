@@ -28,6 +28,7 @@ def _schema(values):
         vol.Required("intensity", default=values["intensity"]): vol.In(["0.5", "1", "1.5"]),
         vol.Required("cold_start", default=values["cold_start"]): vol.All(vol.Coerce(float), vol.Range(min=-30, max=15)),
         vol.Required("heat_start", default=values["heat_start"]): vol.All(vol.Coerce(float), vol.Range(min=10, max=34)),
+        vol.Required("wind_threshold", default=values["wind_threshold"]): vol.All(vol.Coerce(float), vol.Range(min=0, max=120)),
         vol.Required("blizzard_wind", default=values["blizzard_wind"]): vol.All(vol.Coerce(float), vol.Range(min=0, max=120)),
         vol.Required("show_sun", default=values["show_sun"]): bool,
         vol.Required("show_garland", default=values["show_garland"]): bool,
@@ -48,6 +49,8 @@ def _validate(hass, user_input):
         if entity_id and (not entity_id.startswith(f"{domain}.") or not hass.states.get(entity_id)):
             errors[key] = "entity_missing"
         values[key] = entity_id
+    if not 0 <= values["wind_threshold"] <= 120:
+        errors["wind_threshold"] = "wind_threshold_range"
     if values["cold_start"] >= values["heat_start"]:
         errors["heat_start"] = "temperature_order"
     for key in ("included_paths", "excluded_paths"):

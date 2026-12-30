@@ -86,6 +86,11 @@ class PackageTests(unittest.TestCase):
         entry = types.SimpleNamespace(data={"entity": "weather.example", "secret": "ignored"}, options={"quality": "low", "other": "ignored"})
         cfg = const.settings_for(entry)
         self.assertEqual(cfg["quality"], "low")
+        self.assertEqual(cfg["wind_threshold"], 15.0)
+        self.assertEqual(cfg["blizzard_wind"], 10.0)
+        entry.options["wind_threshold"] = 25.0
+        self.assertEqual(const.settings_for(entry)["wind_threshold"], 25.0)
+        self.assertEqual(const.settings_for(entry)["blizzard_wind"], 10.0)
         self.assertEqual(cfg["entity"], "weather.example")
         self.assertEqual(set(cfg), set(const.DEFAULTS))
 
@@ -105,6 +110,14 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(errors, {})
         self.assertEqual(cfg["temperature_entity"], "")
         self.assertEqual(cfg["sun_entity"], "")
+        self.assertEqual(cfg["wind_threshold"], 15.0)
+        for threshold in (0, 15, 120):
+            cfg, errors = validate(hass, {"entity": "weather.example", "wind_threshold": threshold})
+            self.assertEqual(errors, {})
+            self.assertEqual(cfg["wind_threshold"], threshold)
+        for threshold in (-1, 120.01, float("nan")):
+            _, errors = validate(hass, {"entity": "weather.example", "wind_threshold": threshold})
+            self.assertEqual(errors, {"wind_threshold": "wind_threshold_range"})
         _, errors = validate(hass, {"entity": "weather.missing", "temperature_entity": "weather.example", "cold_start": 20, "heat_start": 18, "excluded_paths": "https://example.com/home"})
         self.assertEqual(set(errors), {"entity", "temperature_entity", "heat_start", "excluded_paths"})
 
@@ -130,9 +143,11 @@ class PackageTests(unittest.TestCase):
             self.assertTrue(entity._attr_is_on)
             await entity.async_turn_off()
             self.assertFalse(entity._attr_is_on)
-            entry.options = {"quality": "low"}
+            entry.options = {"quality": "low", "wind_threshold": 25.0}
             await entity._async_options_updated(hass, entry)
             self.assertEqual(entity.extra_state_attributes[const.CONFIG_ATTRIBUTE]["quality"], "low")
+            self.assertEqual(entity.extra_state_attributes[const.CONFIG_ATTRIBUTE]["wind_threshold"], 25.0)
+            self.assertEqual(entity.extra_state_attributes[const.CONFIG_ATTRIBUTE]["blizzard_wind"], 10.0)
             hass.config_entries.async_unload_platforms.return_value = False
             self.assertFalse(await backend.async_unload_entry(hass, entry))
             remove_url.assert_not_called()

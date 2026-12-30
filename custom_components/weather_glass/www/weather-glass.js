@@ -70,7 +70,12 @@
       if(tempSensor.attributes.unit_of_measurement==='K') t-=273.15;
     }
     const unit=a.wind_speed_unit, factor=unit==='m/s'?3.6:unit==='mph'?1.609344:unit==='kn'?1.852:1;
-    const wind=Math.max(0,number(a.wind_speed,0)*factor);
+    const measuredWind=number(a.wind_speed)*factor;
+    const hasWind=Number.isFinite(measuredWind)&&measuredWind>=0;
+    const wind=hasWind?measuredWind:0;
+    const windThreshold=clamp(number(cfg.wind_threshold,15),0,120);
+    const measuredWindy=hasWind&&wind>0&&wind>=windThreshold;
+    const nativeWindy=s.state==='windy'||s.state==='windy-variant';
     const gust=Math.max(wind,number(a.wind_gust_speed,wind/factor)*factor);
     out.windKmh=wind;out.wind=clamp(wind/42,0,1);
     const bearing=number(a.wind_bearing);
@@ -82,8 +87,8 @@
       case 'cloudy':out.cloud=.85;break;
       case 'partlycloudy':out.cloud=.43;break;
       case 'fog':out.fog=.85;break;
-      case 'windy':out.air=.85;break;
-      case 'windy-variant':out.air=.85;out.cloud=.85;out.windyCloud=true;break;
+      case 'windy':break;
+      case 'windy-variant':out.cloud=.85;break;
       case 'rainy': out.rain=Number.isFinite(rain)?clamp(rain/6,.14,.95):.58; break;
       case 'pouring':out.rain=1;break;
       case 'lightning':out.storm=1;out.cloud=.85;break;
@@ -92,11 +97,12 @@
       case 'snowy-rainy':out.snow=.42;out.rain=.42;break;
       case 'hail':out.hail=.82;out.rain=.25;break;
     }
-    // Wind is independent of the provider's weather condition. Keep native
-    // windy states, and use the measured speed for providers without them.
-    // Blizzard already has its own wind motion: do not draw a second overlay.
-    if(!out.blizzard&&s.state!=='exceptional'&&(wind>=10||out.air>0)){
-      if(wind>=10){
+    // Measured wind takes priority over native windy labels. Fall back to
+    // those labels only when no valid speed is supplied. Gusts boost intensity
+    // but do not activate the layer. Blizzard has its own wind motion.
+    if(!out.blizzard&&s.state!=='exceptional'&&(measuredWindy||(!hasWind&&nativeWindy))){
+      if(nativeWindy)out.air=.85;
+      if(measuredWindy){
         const strength=.60+clamp((wind-10)/40,0,1)*.35;
         const gustBoost=clamp((gust-wind)/100,0,.25);
         out.air=clamp(Math.max(out.air,strength)+gustBoost,0,1.2);
@@ -149,7 +155,7 @@
       this.quality=this.config.quality; this.previewMode='live';this.previewGarland='auto';
       this.build(); this.update();
     }
-    set hass(value){ this._hass=value; if(this.useConfiguredSource){const c=integrationConfig(value);if(c){for(const k of ['entity','sun_entity','temperature_entity','precipitation_entity','cold_start','heat_start','blizzard_wind','show_sun','show_garland'])this.config[k]=c[k];}}this.update(); }
+    set hass(value){ this._hass=value; if(this.useConfiguredSource){const c=integrationConfig(value);if(c){for(const k of ['entity','sun_entity','temperature_entity','precipitation_entity','cold_start','heat_start','wind_threshold','blizzard_wind','show_sun','show_garland'])this.config[k]=c[k];}}this.update(); }
     getCardSize(){return this.config?.preview?3:0;}
     getGridOptions(){return this.config?.preview?{columns:12,rows:3,min_rows:3}:{columns:12,rows:1,min_rows:1};}
     static getStubConfig(){return {preview:true};}

@@ -13,6 +13,7 @@
           "intensity": "Weather intensity (0.5 soft / 1 normal / 1.5 strong)",
           "cold_start": "Frost starts below (°C)",
           "heat_start": "Heat starts above (°C)",
+          "wind_threshold": "Wind streak threshold (km/h)",
           "blizzard_wind": "Blizzard wind threshold (km/h)",
           "show_sun": "Show sun rays",
           "show_garland": "Show holiday lights Dec 27–Jan 6",
@@ -25,6 +26,7 @@
     "error": {
       "weather_required": "Select an existing weather entity.",
       "entity_missing": "Select an existing entity.",
+      "wind_threshold_range": "Enter a wind threshold between 0 and 120 km/h.",
       "temperature_order": "Heat must start above frost.",
       "invalid_paths": "Enter comma-separated dashboard IDs, not URLs or view paths."
     },
@@ -47,6 +49,7 @@
           "intensity": "Weather intensity (0.5 soft / 1 normal / 1.5 strong)",
           "cold_start": "Frost starts below (°C)",
           "heat_start": "Heat starts above (°C)",
+          "wind_threshold": "Wind streak threshold (km/h)",
           "blizzard_wind": "Blizzard wind threshold (km/h)",
           "show_sun": "Show sun rays",
           "show_garland": "Show holiday lights Dec 27–Jan 6",
@@ -59,6 +62,7 @@
     "error": {
       "weather_required": "Select an existing weather entity.",
       "entity_missing": "Select an existing entity.",
+      "wind_threshold_range": "Enter a wind threshold between 0 and 120 km/h.",
       "temperature_order": "Heat must start above frost.",
       "invalid_paths": "Enter comma-separated dashboard IDs, not URLs or view paths."
     }
